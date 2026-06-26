@@ -2,24 +2,39 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Comment;
+use App\Models\Issue;
+use App\Models\Project;
+use App\Models\Tag;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Create some tags first
+        $tags = Tag::factory()->count(8)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Create projects with issues
+        Project::factory()
+            ->count(5)
+            ->create()
+            ->each(function ($project) use ($tags) {
+                $issues = Issue::factory()
+                    ->count(rand(3, 7))
+                    ->create(['project_id' => $project->id]);
+
+                foreach ($issues as $issue) {
+                    // Attach 1-3 random tags to each issue
+                    $issue->tags()->attach(
+                        $tags->random(rand(1, 3))->pluck('id')->toArray()
+                    );
+
+                    // Add 0-4 comments per issue
+                    Comment::factory()
+                        ->count(rand(0, 4))
+                        ->create(['issue_id' => $issue->id]);
+                }
+            });
     }
 }
